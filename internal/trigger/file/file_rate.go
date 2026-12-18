@@ -54,7 +54,6 @@ func Rate(output *ui.Output) api.Builder {
 
 			return &api.Trigger{
 				Trigger:     newStagesWorker(runnableStages.Stages),
-				DryRun:      newDryRun(runnableStages.Stages),
 				Description: fmt.Sprintf("%d different stages", len(runnableStages.Stages)),
 				Duration:    runnableStages.stagesTotalDuration,
 				Options: api.Options{
@@ -93,35 +92,4 @@ func readFile(filename string, output *ui.Output) (*[]byte, error) {
 	}
 
 	return &fileContent, nil
-}
-
-func newDryRun(stagesToRun []runnableStage) api.RateFunction {
-	var startTime time.Time
-	started := false
-	stageIdx := 0
-
-	return func(time time.Time) int {
-		if stageIdx >= len(stagesToRun) {
-			return 0
-		}
-
-		if !started {
-			startTime = time
-			started = true
-		}
-
-		currentStage := stagesToRun[stageIdx]
-
-		if startTime.Add(currentStage.StageDuration).Before(time) {
-			startTime = startTime.Add(currentStage.StageDuration)
-			stageIdx++
-		}
-
-		if currentStage.UsersConcurrency > 0 {
-			return 1
-		}
-
-		rate := currentStage.Rate(time)
-		return rate
-	}
 }

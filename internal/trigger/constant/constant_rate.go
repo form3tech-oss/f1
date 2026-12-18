@@ -49,7 +49,6 @@ func Rate() api.Builder {
 			return &api.Trigger{
 					Trigger:     api.NewIterationWorker(rates.IterationDuration, rates.Rate),
 					Description: fmt.Sprintf("%s constant rate, using distribution %s", rateArg, distributionTypeArg),
-					DryRun:      rates.Rate,
 				},
 				nil
 		},

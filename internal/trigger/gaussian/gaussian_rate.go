@@ -141,7 +141,6 @@ func Rate(output *ui.Output) api.Builder {
 
 			return &api.Trigger{
 					Trigger:     api.NewIterationWorker(rates.IterationDuration, rates.Rate),
-					DryRun:      rates.Rate,
 					Description: description,
 					Duration:    rates.Duration,
 				},

@@ -71,7 +71,6 @@ func Rate() api.Builder {
 				Trigger: api.NewIterationWorker(rates.IterationDuration, rates.Rate),
 				Description: fmt.Sprintf("starting iterations from %s to %s during %v, using distribution %s",
 					startRateArg, endRateArg, duration, distributionTypeArg),
-				DryRun: rates.Rate,
 			}, nil
 		},
 	}
