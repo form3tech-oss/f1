@@ -68,7 +68,6 @@ func Rate() api.Builder {
 
 			return &api.Trigger{
 					Trigger: api.NewIterationWorker(rates.IterationDuration, rates.Rate),
-					DryRun:  rates.Rate,
 					Description: fmt.Sprintf(
 						"Starting iterations every %s in numbers varying by time: %s, using distribution %s",
 						frequency, stg, distributionTypeArg),

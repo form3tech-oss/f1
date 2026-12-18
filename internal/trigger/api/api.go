@@ -35,7 +35,6 @@ type Constructor func(*pflag.FlagSet) (*Trigger, error)
 
 type Trigger struct {
 	Trigger     WorkTriggerer
-	DryRun      RateFunction
 	Description string
 	Options     Options
 	Duration    time.Duration
