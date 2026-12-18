@@ -7,6 +7,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/form3tech-oss/f1/v2/internal/trigger/api"
 	"github.com/form3tech-oss/f1/v2/internal/trigger/constant"
 	"github.com/form3tech-oss/f1/v2/internal/trigger/gaussian"
 	"github.com/form3tech-oss/f1/v2/internal/trigger/ramp"
@@ -105,85 +106,70 @@ func (s *Stage) parseStage(stageIdx int, defaults Stage) (*runnableStage, error)
 		if err != nil {
 			return nil, fmt.Errorf("validating constant stage: %w", err)
 		}
-		rates, err := constant.CalculateConstantRate(
-			*validatedConstantStage.Jitter,
-			*validatedConstantStage.Rate,
-			*validatedConstantStage.Distribution,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("calculating constant rate: %w", err)
-		}
-
-		return &runnableStage{
-			StageDuration:     *validatedConstantStage.Duration,
-			IterationDuration: rates.IterationDuration,
-			Rate:              rates.Rate,
-			Params:            *validatedConstantStage.Parameters,
-		}, nil
+		return newRateStage(*validatedConstantStage.Jitter, func(jitter float64) (*api.Rates, error) {
+			rates, err := constant.CalculateConstantRate(
+				jitter,
+				*validatedConstantStage.Rate,
+				*validatedConstantStage.Distribution,
+			)
+			if err != nil {
+				return nil, fmt.Errorf("calculating constant rate: %w", err)
+			}
+			return rates, nil
+		}, *validatedConstantStage.Duration, *validatedConstantStage.Parameters)
 	case "ramp":
 		validatedRampStage, err := s.validateRampStage(stageIdx, defaults)
 		if err != nil {
 			return nil, fmt.Errorf("validating ramp stage: %w", err)
 		}
-		rates, err := ramp.CalculateRampRate(
-			*validatedRampStage.StartRate,
-			*validatedRampStage.EndRate,
-			*validatedRampStage.Distribution,
-			*validatedRampStage.Duration,
-			*validatedRampStage.Jitter,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("calculating ramp rate: %w", err)
-		}
-
-		return &runnableStage{
-			StageDuration:     *validatedRampStage.Duration,
-			IterationDuration: rates.IterationDuration,
-			Rate:              rates.Rate,
-			Params:            *validatedRampStage.Parameters,
-		}, nil
+		return newRateStage(*validatedRampStage.Jitter, func(jitter float64) (*api.Rates, error) {
+			rates, err := ramp.CalculateRampRate(
+				*validatedRampStage.StartRate,
+				*validatedRampStage.EndRate,
+				*validatedRampStage.Distribution,
+				*validatedRampStage.Duration,
+				jitter,
+			)
+			if err != nil {
+				return nil, fmt.Errorf("calculating ramp rate: %w", err)
+			}
+			return rates, nil
+		}, *validatedRampStage.Duration, *validatedRampStage.Parameters)
 	case "staged":
 		validatedStagedStage, err := s.validateStagedStage(stageIdx, defaults)
 		if err != nil {
 			return nil, fmt.Errorf("validating staged stage: %w", err)
 		}
-		rates, err := staged.CalculateStagedRate(
-			*validatedStagedStage.Jitter,
-			*validatedStagedStage.IterationFrequency,
-			*validatedStagedStage.Stages,
-			*validatedStagedStage.Distribution,
-			nil,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("calculating staged rate: %w", err)
-		}
-
-		return &runnableStage{
-			StageDuration:     *validatedStagedStage.Duration,
-			IterationDuration: rates.IterationDuration,
-			Rate:              rates.Rate,
-			Params:            *validatedStagedStage.Parameters,
-		}, nil
+		return newRateStage(*validatedStagedStage.Jitter, func(jitter float64) (*api.Rates, error) {
+			rates, err := staged.CalculateStagedRate(
+				jitter,
+				*validatedStagedStage.IterationFrequency,
+				*validatedStagedStage.Stages,
+				*validatedStagedStage.Distribution,
+				nil,
+			)
+			if err != nil {
+				return nil, fmt.Errorf("calculating staged rate: %w", err)
+			}
+			return rates, nil
+		}, *validatedStagedStage.Duration, *validatedStagedStage.Parameters)
 	case "gaussian":
 		validatedGaussianStage, err := s.validateGaussianStage(stageIdx, defaults)
 		if err != nil {
 			return nil, fmt.Errorf("validating gaussian stage: %w", err)
 		}
-		rates, err := gaussian.CalculateGaussianRate(
-			*validatedGaussianStage.Volume, *validatedGaussianStage.Jitter, *validatedGaussianStage.Repeat,
-			*validatedGaussianStage.IterationFrequency, *validatedGaussianStage.Peak, *validatedGaussianStage.StandardDeviation,
-			*validatedGaussianStage.Weights, *validatedGaussianStage.Distribution,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("calculating gaussian rate: %w", err)
-		}
-
-		return &runnableStage{
-			StageDuration:     *validatedGaussianStage.Duration,
-			IterationDuration: rates.IterationDuration,
-			Rate:              rates.Rate,
-			Params:            *validatedGaussianStage.Parameters,
-		}, nil
+		return newRateStage(*validatedGaussianStage.Jitter, func(jitter float64) (*api.Rates, error) {
+			rates, err := gaussian.CalculateGaussianRate(
+				*validatedGaussianStage.Volume, jitter, *validatedGaussianStage.Repeat,
+				*validatedGaussianStage.IterationFrequency, *validatedGaussianStage.Peak,
+				*validatedGaussianStage.StandardDeviation,
+				*validatedGaussianStage.Weights, *validatedGaussianStage.Distribution,
+			)
+			if err != nil {
+				return nil, fmt.Errorf("calculating gaussian rate: %w", err)
+			}
+			return rates, nil
+		}, *validatedGaussianStage.Duration, *validatedGaussianStage.Parameters)
 	case "users":
 		validatedUsersStage, err := s.validateUsersStage(stageIdx, defaults)
 		if err != nil {
@@ -438,4 +424,31 @@ func (s *Stage) validateUsersStage(idx int, defaults Stage) (*Stage, error) {
 	}
 
 	return s, nil
+}
+
+// newRateStage builds a stage's rate function twice: with jitter for the run, and without it
+// for the stage's schedule, so a preview shows the nominal rate and leaves the run's state alone.
+func newRateStage(
+	jitter float64,
+	calculate func(jitter float64) (*api.Rates, error),
+	duration time.Duration,
+	params map[string]string,
+) (*runnableStage, error) {
+	rates, err := calculate(jitter)
+	if err != nil {
+		return nil, err
+	}
+	preview, err := calculate(0)
+	if err != nil {
+		return nil, err
+	}
+
+	return &runnableStage{
+		StageDuration:     duration,
+		IterationDuration: rates.IterationDuration,
+		Rate:              rates.Rate,
+		PreviewRate:       preview.Rate,
+		Jitter:            jitter,
+		Params:            params,
+	}, nil
 }

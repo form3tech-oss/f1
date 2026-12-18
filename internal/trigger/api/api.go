@@ -38,6 +38,34 @@ type Trigger struct {
 	Description string
 	Options     Options
 	Duration    time.Duration
+	// Schedule describes when Trigger starts iterations, so a run can be previewed without
+	// running it. Its rate functions are separate from Trigger's and leave out jitter.
+	Schedule []ScheduleStage
+}
+
+// ScheduleStage is one part of a trigger's schedule.
+type ScheduleStage struct {
+	// Duration is how long the stage lasts. Zero means until the run ends.
+	Duration time.Duration
+	// IterationDuration is the interval between calls to Rate.
+	IterationDuration time.Duration
+	// Rate returns the number of iterations to start at each interval. It is nil for a
+	// stage of concurrent users, whose rate depends on how long iterations take.
+	Rate RateFunction
+	// Jitter is the percentage by which the run varies each interval's iterations. Rate
+	// leaves it out.
+	Jitter float64
+	// Users is the number of concurrent users in a users stage. Zero means --concurrency.
+	Users int
+	// StopBefore is how long before Duration ends the stage stops starting iterations, as a
+	// file stage does so its last tick doesn't run into the next stage.
+	StopBefore time.Duration
+}
+
+// Schedule returns a single-stage schedule that starts iterations at r's rate until the run
+// ends. r must be calculated without jitter; jitter is the percentage the run uses.
+func (r *Rates) Schedule(jitter float64) []ScheduleStage {
+	return []ScheduleStage{{IterationDuration: r.IterationDuration, Rate: r.Rate, Jitter: jitter}}
 }
 
 type Options struct {

@@ -122,6 +122,12 @@ func Rate(output *ui.Output) api.Builder {
 			if err != nil {
 				return nil, err
 			}
+			preview, err := CalculateGaussianRate(
+				volume, 0, repeat, frequency, peakDuration, stddevDuration, weights, distributionTypeArg,
+			)
+			if err != nil {
+				return nil, err
+			}
 
 			jitterDesc := ""
 			if jitter != 0 {
@@ -141,6 +147,7 @@ func Rate(output *ui.Output) api.Builder {
 
 			return &api.Trigger{
 					Trigger:     api.NewIterationWorker(rates.IterationDuration, rates.Rate),
+					Schedule:    preview.Schedule(jitter),
 					Description: description,
 					Duration:    rates.Duration,
 				},

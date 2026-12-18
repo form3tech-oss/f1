@@ -32,6 +32,7 @@ func Rate() api.Builder {
 			return &api.Trigger{
 					Trigger:     trigger,
 					Description: "Makes requests from a set of users specified by --concurrency",
+					Schedule:    []api.ScheduleStage{{}},
 				},
 				nil
 		},

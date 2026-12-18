@@ -37,6 +37,9 @@ func Cmd(
 		}
 
 		triggerCmd.Flags().BoolP(triggerflags.FlagVerbose, "v", false, "enables log output to stdout")
+		triggerCmd.Flags().String(flagDryRun, "",
+			"print the iterations this run would start, without running the scenario: table or csv")
+		triggerCmd.Flags().Lookup(flagDryRun).NoOptDefVal = dryRunTable
 		triggerCmd.Flags().Bool(triggerflags.FlagVerboseFail, false, "DEPRECATED: log output to stdout on failure")
 
 		if !t.IgnoreCommonFlags {
@@ -74,6 +77,18 @@ func runCmdExecute(
 	return func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
 		cmd.SilenceErrors = true
+
+		dryRunFormat, err := cmd.Flags().GetString(flagDryRun)
+		if err != nil {
+			return fmt.Errorf("getting flag: %w", err)
+		}
+		// check Changed, not the value, so an empty --dry-run= fails instead of starting a real run.
+		isDryRun := cmd.Flags().Changed(flagDryRun)
+		if isDryRun {
+			if err := checkDryRunFormat(dryRunFormat); err != nil {
+				return err
+			}
+		}
 
 		trig, err := t.New(cmd.Flags())
 		if err != nil {
@@ -131,6 +146,17 @@ func runCmdExecute(
 			if err != nil {
 				return fmt.Errorf("getting flag: %w", err)
 			}
+		}
+
+		if isDryRun {
+			if s.GetScenario(scenarioName) == nil {
+				return fmt.Errorf("scenario not defined: %s", scenarioName)
+			}
+			return dryRun(cmd.OutOrStdout(), trig, dryRunFormat, dryRunConfig{
+				maxDuration:   duration,
+				maxIterations: maxIterations,
+				concurrency:   concurrency,
+			})
 		}
 
 		verbose, err := cmd.Flags().GetBool(triggerflags.FlagVerbose)
