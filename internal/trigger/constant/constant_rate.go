@@ -45,9 +45,14 @@ func Rate() api.Builder {
 			if err != nil {
 				return nil, fmt.Errorf("calculating constant rate: %w", err)
 			}
+			preview, err := CalculateConstantRate(0, rateArg, distributionTypeArg)
+			if err != nil {
+				return nil, fmt.Errorf("calculating constant rate: %w", err)
+			}
 
 			return &api.Trigger{
 					Trigger:     api.NewIterationWorker(rates.IterationDuration, rates.Rate),
+					Schedule:    preview.Schedule(jitterArg),
 					Description: fmt.Sprintf("%s constant rate, using distribution %s", rateArg, distributionTypeArg),
 				},
 				nil

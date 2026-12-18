@@ -73,6 +73,25 @@ Once you have written a load test and compiled a binary test runner, you can use
 * `ramp` - applies load constantly increasing or decreasing an initial load during a given ramp duration (e.g. from 0/s requests to 100/s requests during 10s).
 * `file` - applies load based on a yaml config file - the file can contain any of the previous load modes (e.g. ["config-file-example.yaml"](config-file-example.yaml)).
 
+#### Previewing a run
+
+Add `--dry-run` to any `run` command to see the iterations it would start, without running the scenario. The preview applies `--max-duration` and `--max-iterations`, and leaves out jitter:
+
+```
+$ f1 run staged myScenario --stages "0s:0,1m:50,3m:50,30s:0" --max-duration 10m --dry-run
+dry run: Starting iterations every 1s in numbers varying by time: 0s:0,1m:50,3m:50,30s:0, using distribution regular
+runs for 4m30s (trigger ends) from 2026-12-18 05:22:20 UTC
+starts 11,235 iterations, peak 50/s at 1m00s
+
+   elapsed      rate/s         total
+        0s         5.4            81  ▁
+       15s        17.9           350  ▃
+       ...
+     4m15s        13.7        11,235  ▃
+```
+
+Use `--dry-run=csv` for one row per interval, to plot in another tool. The `users` mode, and `users` stages in a file, have no fixed rate, so the preview names them without counting their iterations.
+
 #### Output description
 
 Currently, output from running f1 load tests looks like that:

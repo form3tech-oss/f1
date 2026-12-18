@@ -66,9 +66,14 @@ func Rate() api.Builder {
 			if err != nil {
 				return nil, fmt.Errorf("calculating ramp rate: %w", err)
 			}
+			preview, err := CalculateRampRate(startRateArg, endRateArg, distributionTypeArg, duration, 0)
+			if err != nil {
+				return nil, fmt.Errorf("calculating ramp rate: %w", err)
+			}
 
 			return &api.Trigger{
-				Trigger: api.NewIterationWorker(rates.IterationDuration, rates.Rate),
+				Trigger:  api.NewIterationWorker(rates.IterationDuration, rates.Rate),
+				Schedule: preview.Schedule(jitterArg),
 				Description: fmt.Sprintf("starting iterations from %s to %s during %v, using distribution %s",
 					startRateArg, endRateArg, duration, distributionTypeArg),
 			}, nil

@@ -28,6 +28,8 @@ type RunnableStages struct {
 
 type runnableStage struct {
 	Rate              api.RateFunction
+	PreviewRate       api.RateFunction
+	Jitter            float64
 	Params            map[string]string
 	StageDuration     time.Duration
 	IterationDuration time.Duration
@@ -54,6 +56,7 @@ func Rate(output *ui.Output) api.Builder {
 
 			return &api.Trigger{
 				Trigger:     newStagesWorker(runnableStages.Stages),
+				Schedule:    newSchedule(runnableStages.Stages),
 				Description: fmt.Sprintf("%d different stages", len(runnableStages.Stages)),
 				Duration:    runnableStages.stagesTotalDuration,
 				Options: api.Options{
@@ -92,4 +95,25 @@ func readFile(filename string, output *ui.Output) (*[]byte, error) {
 	}
 
 	return &fileContent, nil
+}
+
+func newSchedule(stages []runnableStage) []api.ScheduleStage {
+	schedule := make([]api.ScheduleStage, 0, len(stages))
+	for _, stage := range stages {
+		// the run ends each stage safeDurationBeforeNextStage early, so it skips a stage no
+		// longer than that. In a schedule a zero duration means until the run ends, so leave
+		// such stages out.
+		if stage.StageDuration <= safeDurationBeforeNextStage {
+			continue
+		}
+		schedule = append(schedule, api.ScheduleStage{
+			Duration:          stage.StageDuration,
+			IterationDuration: stage.IterationDuration,
+			Rate:              stage.PreviewRate,
+			Jitter:            stage.Jitter,
+			Users:             stage.UsersConcurrency,
+			StopBefore:        safeDurationBeforeNextStage,
+		})
+	}
+	return schedule
 }
